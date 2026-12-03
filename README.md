@@ -7,7 +7,12 @@ replaces the copies of the socket protocol that each program used to carry.
 It depends on [is_logbook_format](https://pub.dev/packages/is_logbook_format),
 the entry format alone, and not on is_logbook: a program on this client
 reaches the logbook only through the service's sockets, never by opening its
-directory. `Kind` and `ObjectId` are re-exported from here, and so is
+directory.
+
+It re-exports nothing. Import each type it uses from the package that
+defines it, and name that package in your own pubspec: `Kind` from
+is_logbook_format, `ObjectId` from
+[is_content_id](https://pub.dev/packages/is_content_id), and `EntryId` and
 `TrajectoryId` from [is_shapes](https://pub.dev/packages/is_shapes).
 
 This version reads is_logbook 0.5.0 and later, whose read socket says which

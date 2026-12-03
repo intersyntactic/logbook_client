@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+Breaking: the client re-exports nothing. A type is imported from the
+package that defines it, and that package is named in the pubspec that
+uses it.
+
+- `Kind`, `ObjectId`, `EntryId` and `TrajectoryId` are no longer exported
+  from `package:is_logbook_client`. Import `Kind` from is_logbook_format,
+  `ObjectId` from is_content_id, and `EntryId` and `TrajectoryId` from
+  is_shapes, and add each of those you use to your own dependencies.
+- The client now depends on is_content_id ^0.2.0 directly, for `ObjectId`,
+  rather than reaching it through is_logbook_format.
+- Nothing else changes: the wire format and the client's own classes are as
+  in 0.5.0.
+
 ## 0.5.0
 
 For [is_shapes 0.7.0](https://pub.dev/packages/is_shapes/versions/0.7.0),
