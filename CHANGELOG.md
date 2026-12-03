@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.1
+
+No change to what the client does.
+
+- **Tested against a running is_logbook 0.6.2 service**, the one readers
+  meet between moving to this client and the service moving to 0.7.0.
+  `test/previous_service` pins that service and the new test runs it as a
+  separate program, because its is_logbook_format range and this client's
+  don't meet. It reads every answer 0.6.2 gives: written, already recorded,
+  not tip and refused writes; subscriptions to every kind and to some, from
+  the start and from an entry, live entries after `caught-up`; `tip`;
+  `get` with the 96 bytes, `none`, and `unreadable missing|corrupt`; and
+  which trajectory owns each entry.
+- **Documented the one difference a reader may notice**: a 0.6 service
+  passes silently over an entry whose bytes are missing or corrupt, so
+  `ReadUnreadableEntry` comes only from 0.7.0 or later. A reader that
+  relies on never missing an entry keeps its own check until then.
+
 ## 0.7.0
 
 For [is_logbook 0.7.0](https://pub.dev/packages/is_logbook/versions/0.7.0),

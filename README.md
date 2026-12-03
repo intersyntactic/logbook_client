@@ -28,6 +28,14 @@ entry it may see, and asking for a kind it wasn't given is refused. A reader
 of every kind (`*`) also sees the service's record of each subscription
 (`read-accepted`), and its `caught-up` names its own.
 
+Until the service moves, this client reads a 0.6 service as an older client
+did, with one difference a reader may notice: a 0.6 service passes silently
+over an entry whose bytes are missing or corrupt, where 0.7.0 ends the
+subscription with `ReadUnreadableEntry`. So a reader that relies on never
+missing an entry keeps its own check until the service is 0.7.0.
+`test/previous_service_test.dart` runs the 0.6 service that
+`test/previous_service` pins and reads every answer it gives.
+
 An entry is its bytes, `<kind>\n<previous>\n<body>`, and its id is their
 `ObjectId` (their sha256). The same bytes are always the same entry.
 
