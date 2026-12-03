@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:is_content_id/is_content_id.dart' show FileSetId, ObjectId;
 import 'package:is_logbook/is_logbook.dart';
 import 'package:is_logbook/service.dart';
 import 'package:is_logbook_client/is_logbook_client.dart';
+import 'package:is_logbook_format/is_logbook_format.dart'
+    show EntryHash, Kind, LogbookEntry;
 import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
 import 'package:test/test.dart';
 
@@ -42,7 +45,7 @@ void main() {
     dir = Directory('/tmp').createTempSync('jc');
     service = await LogbookService.start(
       Logbook.open(Directory('${dir.path}/j'))!,
-      SenderTable.parse(bytesOf('$me turn witnessed\n')),
+      SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me *\n')),
       File('${dir.path}/w.sock'),
       readSocket: File('${dir.path}/r.sock'),
     );
@@ -59,6 +62,13 @@ void main() {
         Written(:final entry) => entry,
         final other => throw StateError('$other'),
       };
+
+  // A reader of every kind is told of its own subscriptions: the service
+  // records each one, and caught-up names that record.
+  Future<Kind?> kindOf(ObjectId id) async => switch (await reader.get(id)) {
+    GotEntry(:final entry) => entry.kind,
+    _ => null,
+  };
 
   group('the writer', () {
     test('writes an entry and answers its id, the id of its bytes', () async {
@@ -152,7 +162,9 @@ void main() {
       expect(first.previous, isNull);
       expect(utf8.decode(first.body), 'a');
       expect(await items.moveNext(), isTrue);
-      expect((items.current as CaughtUp).head, w);
+      final head = (items.current as CaughtUp).head!;
+      expect(head, isNot(w));
+      expect(await kindOf(head), kind('read-accepted'));
       final b = await write('turn', 'b', a);
       expect(await items.moveNext(), isTrue);
       expect((items.current as Entry).id, b);
@@ -178,9 +190,12 @@ void main() {
     test('every kind when kinds is null, from a given entry', () async {
       final a = await write('turn', 'a');
       final w = await write('witnessed', 'w');
-      final items = await reader.subscribe(from: a).take(2).toList();
+      // w, then this subscription's own record, then caught-up naming it.
+      final items = await reader.subscribe(from: a).take(3).toList();
       expect((items[0] as Entry).id, w);
-      expect((items[1] as CaughtUp).head, w);
+      final record = items[1] as Entry;
+      expect(record.kind, kind('read-accepted'));
+      expect((items[2] as CaughtUp).head, record.id);
       final all = await reader.subscribe().take(1).toList();
       expect((all.single as Entry).kind, Kind.started);
     });
@@ -239,6 +254,85 @@ void main() {
         );
         await server.close();
       }
+    });
+
+    test('errors with unreadable when an entry it owes has lost its bytes', () async {
+      final a = await write('turn', 'a');
+      File(
+        '${dir.path}/j/objects/${a.hex.substring(0, 2)}/${a.hex.substring(2)}',
+      ).deleteSync();
+      await expectLater(
+        reader.subscribe(kinds: {kind('turn')}).toList(),
+        throwsA(
+          isA<ReadUnreadableEntry>()
+              .having((e) => e.entry, 'entry', a)
+              .having((e) => e.unreadable, 'unreadable', Unreadable.missing),
+        ),
+      );
+    });
+
+    test('errors with failed, not broken, when the service fails', () async {
+      final a = ObjectId.of(bytesOf('turn\n-\na')).hex;
+      for (final (name, answer) in [
+        ('not-recorded', 'failed the read could not be recorded\n'),
+        ('after-entry', 'entry $a turn - 8 -\nturn\n-\nafailed disk gone\n'),
+        // An unreadable line that names no entry is still the service failing.
+        ('odd-unreadable', 'failed unreadable x missing\n'),
+      ]) {
+        final server = await fake('${dir.path}/$name.sock', answer);
+        await expectLater(
+          LogbookReader('${dir.path}/$name.sock').subscribe().toList(),
+          throwsA(isA<ReadFailed>()),
+          reason: name,
+        );
+        await server.close();
+      }
+    });
+  });
+
+  group('a reader of some kinds', () {
+    setUp(() async {
+      await service.close();
+      service = await LogbookService.start(
+        Logbook.open(Directory('${dir.path}/some'))!,
+        SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me turn\n')),
+        File('${dir.path}/w.sock'),
+        readSocket: File('${dir.path}/r.sock'),
+      );
+    });
+
+    test(
+      'gets an entry without the 96 bytes, checked against its id',
+      () async {
+        final a = await write('turn', 'a');
+        final got = await reader.get(a);
+        expect((got as GotEntry).entry.id, a);
+      },
+    );
+
+    test('is told the last entry it may see as caught-up', () async {
+      final a = await write('turn', 'a');
+      await write('witnessed', 'w');
+      final items = await reader
+          .subscribe(kinds: {kind('turn')})
+          .take(2)
+          .toList();
+      expect((items[0] as Entry).id, a);
+      expect((items[1] as CaughtUp).head, a);
+    });
+
+    test('is refused a kind it was not given', () async {
+      await expectLater(
+        reader.subscribe(kinds: {kind('witnessed')}).toList(),
+        throwsA(
+          isA<ReadRefused>().having(
+            (e) => e.why,
+            'why',
+            'not-granted witnessed',
+          ),
+        ),
+      );
+      expect(await reader.get(await write('witnessed', 'w')), isA<GotNone>());
     });
   });
 
@@ -379,7 +473,8 @@ void main() {
         SenderTable.parse(
           bytesOf(
             '$me users-assigned-to-trajectory turn reply-chunk\n'
-            'attaching: reply-chunk\n',
+            'attaching: reply-chunk\n'
+            'reads: $me *\n',
           ),
         ),
         File('${dir.path}/w.sock'),
@@ -498,7 +593,10 @@ void main() {
           expect(aId.hex, a.hex);
           expect(bId.hex, b.hex);
           expect(bPrevious.hex, a.hex);
-          expect(head.hex, b.hex);
+          expect(
+            await kindOf(ObjectId.parse(head.hex)!),
+            kind('read-accepted'),
+          );
         case final other:
           fail('unexpected items: $other');
       }

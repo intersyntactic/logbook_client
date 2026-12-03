@@ -10,13 +10,20 @@
 /// An entry's id is the [ObjectId] of its bytes, the request exactly as
 /// sent: the same bytes are always the same entry.
 ///
-/// The read socket takes one line and can only read:
+/// The read socket takes one line and can only read. The service knows the
+/// reader by the user at the other end of the socket, and sends it only the
+/// kinds its `reads:` line gives it: an entry it may not see is one the
+/// logbook does not hold.
 ///
 /// - `subscribe <kinds> from <id>|start`: every entry of those kinds after
 ///   that entry, then `caught-up <head>`, then each new entry as it is added.
 ///   Each entry comes with the trajectory that owns its chain, if one does.
+///   The head is the last entry the reader may see. A reader of every kind
+///   also sees the service's record of each subscription, and its head is
+///   its own subscription's record.
 /// - `tip <id>`: the tip of that entry's chain.
-/// - `get <id>`: that entry, with the logbook's 96 bytes for it.
+/// - `get <id>`: that entry, with the logbook's 96 bytes for it when the
+///   reader may read every kind.
 ///
 /// Everything the service sends is read strictly, and every entry is
 /// checked against its id: a line or frame it never sends, or bytes that are
@@ -29,7 +36,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
-import 'package:is_logbook_format/is_logbook_format.dart' hide ObjectId;
+import 'package:is_logbook_format/is_logbook_format.dart';
 import 'package:is_shapes/is_shapes.dart' show EntryId, TrajectoryId;
 
 // Private, so an EntryId is reached only from an id the logbook gave back,
@@ -252,7 +259,10 @@ sealed class Got {
   const Got();
 }
 
-/// The entry, checked against its id and the logbook's 96 bytes for it.
+/// The entry, checked against its id. The service sends the logbook's 96
+/// bytes for it only to a reader of every kind (`reads: <user> *`), since
+/// they name the entry before it in the whole logbook; when it sends them,
+/// they are checked too.
 final class GotEntry extends Got {
   const GotEntry(this.entry);
 
@@ -302,8 +312,10 @@ final class GotFailed extends Got {
 }
 
 /// Reading failed: the service was not reached ([ReadUnreachable]), it
-/// refused the request ([ReadRefused]), or what it sent is not the protocol
-/// or did not check ([ReadBroken]).
+/// refused the request ([ReadRefused]), it could not read an entry it owed
+/// a subscription ([ReadUnreadableEntry]) or failed another way
+/// ([ReadFailed]), or what it sent is not the protocol or did not check
+/// ([ReadBroken]).
 sealed class ReadFailure implements Exception {
   const ReadFailure(this.why);
 
@@ -323,6 +335,22 @@ final class ReadUnreachable extends ReadFailure {
 /// request it doesn't take.
 final class ReadRefused extends ReadFailure {
   const ReadRefused(super.why);
+}
+
+/// A subscription ended because the logbook's bytes for [entry], which the
+/// subscription is owed, are [unreadable]. The service never skips one.
+final class ReadUnreadableEntry extends ReadFailure {
+  ReadUnreadableEntry(this.entry, this.unreadable)
+    : super('${entry.hex} ${unreadable.name}');
+
+  final ObjectId entry;
+  final Unreadable unreadable;
+}
+
+/// The service answered `failed <why>`: it could not do what it accepted,
+/// such as recording a subscription or reading the logbook.
+final class ReadFailed extends ReadFailure {
+  const ReadFailed(super.why);
 }
 
 /// The service sent something it never sends, or an entry whose bytes do
@@ -394,6 +422,15 @@ final class LogbookReader {
               out.add(read.entry);
             case ['refused', _, ...]:
               throw ReadRefused(line.substring('refused '.length));
+            case ['failed', 'unreadable', final hex, final why]
+                when ObjectId.parse(hex) != null &&
+                    Unreadable.values.asNameMap()[why] != null:
+              throw ReadUnreadableEntry(
+                ObjectId.parse(hex)!,
+                Unreadable.values.asNameMap()[why]!,
+              );
+            case ['failed', _, ...]:
+              throw ReadFailed(line.substring('failed '.length));
             default:
               throw ReadBroken('not a subscribe frame: $line');
           }
@@ -453,7 +490,8 @@ final class LogbookReader {
         return GotFailed(line.substring('failed '.length));
       case ['entry', final hex, _, _, _, _, final link] when hex == entry.hex:
         final read = await _readEntry(line, frames);
-        _checkLink(entry, link);
+        // wire-ok: the service's word for 96 bytes it sends no reader but one of every kind
+        if (link != '-') _checkLink(entry, link);
         return read;
       default:
         throw ReadBroken('not a get answer for ${entry.hex}: $line');
