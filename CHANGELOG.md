@@ -2,7 +2,7 @@
 
 ## 0.7.0
 
-For [is_logbook 0.7.0](https://github.com/intersyntactic/logbook/pull/47),
+For [is_logbook 0.7.0](https://pub.dev/packages/is_logbook/versions/0.7.0),
 whose read socket checks who is reading. Move readers to this client before
 the service moves to 0.7.0: an older client misreads two of its answers.
 
