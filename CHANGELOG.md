@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.7.0
+
+For [is_logbook 0.7.0](https://pub.dev/packages/is_logbook/versions/0.7.0),
+whose read socket checks who is reading. Move readers to this client before
+the service moves to 0.7.0: an older client misreads two of its answers.
+
+Breaking:
+
+- Two new `ReadFailure`s, so a `switch` over them needs two more cases.
+  `ReadUnreadableEntry` (its `entry` and `unreadable`): a subscription ended
+  with `failed unreadable <id> missing|corrupt`, because the service never
+  skips an entry it owes. `ReadFailed`: the service said `failed <why>`,
+  such as when it could not record a subscription. An older client called
+  both `ReadBroken`, which says the service broke the protocol; it didn't.
+- Depends on is_logbook_format ^0.2.0, which no longer re-exports
+  is_content_id. A program pinned to is_logbook_format ^0.1.0 has to move
+  too.
+
+Changed:
+
+- `get` takes `-` in place of the logbook's 96 bytes for an entry, which is
+  what 0.7.0 sends any reader not given every kind, and checks the entry
+  against its id alone. It still checks the 96 bytes whenever they come.
+
+The wire requests and the client's other classes are as in 0.6.0, and it
+still reads an is_logbook 0.5.0 or 0.6 service.
+
 ## 0.6.0
 
 Breaking: the client re-exports nothing. A type is imported from the

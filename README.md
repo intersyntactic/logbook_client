@@ -19,6 +19,15 @@ This version reads is_logbook 0.5.0 and later, whose read socket says which
 trajectory owns each entry's chain. It can't read an older service, and an
 older client can't read a 0.5.0 one.
 
+From is_logbook 0.7.0 the read socket checks who is reading, and sends a
+reader only the kinds its `reads: <user> <kinds>` line gives it. A client
+older than 0.7.0 misreads two of its answers, so move readers to this one
+before the service moves to 0.7.0. To a reader of some kinds, an entry it
+may not see is one the logbook doesn't hold, `caught-up` names the last
+entry it may see, and asking for a kind it wasn't given is refused. A reader
+of every kind (`*`) also sees the service's record of each subscription
+(`read-accepted`), and its `caught-up` names its own.
+
 An entry is its bytes, `<kind>\n<previous>\n<body>`, and its id is their
 `ObjectId` (their sha256). The same bytes are always the same entry.
 
@@ -65,8 +74,9 @@ To record two, put something in the body that tells them apart.
 - `get(entry)` answers `GotEntry`, `GotNone`, `GotUnreadable`
   (`Unreadable.missing` or `Unreadable.corrupt`) or `GotFailed`, or
   `GotEntryWithoutHeader` for bytes something other than the service wrote
-  to the logbook's directory. `get` also checks that the logbook's 96 bytes
-  for the entry name its bytes as their object.
+  to the logbook's directory. For a reader of every kind, `get` also checks
+  that the logbook's 96 bytes for the entry name its bytes as their object;
+  the service sends those bytes to no other reader.
 
 Every entry, from `subscribe` or `get`, is checked: its bytes are the ones
 its id names, and their header is its kind and previous.
@@ -81,5 +91,8 @@ trajectory only in its body, such as an outcome or an admission, has null.
 
 Everything the service sends is read strictly. A failure is a `ReadFailure`:
 `ReadUnreachable` (not reached, closed early, or too slow), `ReadRefused`
-(the service said `refused`, for example an entry it doesn't know) or
-`ReadBroken` (something the service never sends, or bytes that don't check).
+(the service said `refused`, for example an entry it doesn't know or a kind
+the reader wasn't given), `ReadUnreadableEntry` (a subscription ended
+because an entry it is owed has lost its bytes, or they changed),
+`ReadFailed` (the service said `failed`) or `ReadBroken` (something the
+service never sends, or bytes that don't check).
