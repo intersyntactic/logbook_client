@@ -448,4 +448,17 @@ void main() {
       }
     });
   });
+
+  group('entryId', () {
+    test('names the same sha256 as the logbook id it came from', () async {
+      final id = await write('turn', 'a');
+      expect(id.entryId.hex, id.hex);
+      expect(id.entryId, isA<EntryId>());
+    });
+
+    test('starts a trajectory id from the logbook id of its root', () async {
+      final root = await write('turn', 'a');
+      expect(TrajectoryId.startedBy(root.entryId).hex, root.hex);
+    });
+  });
 }

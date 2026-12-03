@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0
+
+For [is_shapes 0.7.0](https://pub.dev/packages/is_shapes/versions/0.7.0),
+where only the logbook computes an entry's id. Breaking:
+
+- Depends on is_shapes ^0.7.0. `TrajectoryId` is re-exported from it, so a
+  reader on is_shapes 0.6 has to move too. The wire format is unchanged.
+
+Added:
+
+- `ObjectId.entryId`, which returns the logbook's id for an entry as the
+  `EntryId` other packages name that entry by. It works on every id this
+  client hands back (`Entry.id`, `Written.entry`, `CaughtUp.head` and the
+  rest), so readers write `entry.id.entryId` instead of
+  `EntryId.parse(entry.id.hex)!`. `EntryId` is re-exported, so
+  `TrajectoryId.startedBy(root.entryId)`, which replaces `TrajectoryId.of`,
+  needs only this import.
+
 ## 0.4.0
 
 For [is_logbook 0.5.0](https://pub.dev/packages/is_logbook/versions/0.5.0),

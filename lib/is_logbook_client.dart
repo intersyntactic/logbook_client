@@ -29,10 +29,18 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:is_logbook_format/is_logbook_format.dart';
-import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
+import 'package:is_shapes/is_shapes.dart' show EntryId, TrajectoryId;
 
 export 'package:is_logbook_format/is_logbook_format.dart' show Kind, ObjectId;
-export 'package:is_shapes/is_shapes.dart' show TrajectoryId;
+export 'package:is_shapes/is_shapes.dart' show EntryId, TrajectoryId;
+
+/// The logbook's id for an entry, as the [EntryId] other packages name that
+/// entry by.
+extension ObjectIdAsEntryId on ObjectId {
+  /// The same sha256 as this id. Both are sha256 names, so [hex] always
+  /// parses.
+  EntryId get entryId => EntryId.parse(hex)!;
+}
 
 /// What the writer said became of one entry.
 sealed class WriteResult {
