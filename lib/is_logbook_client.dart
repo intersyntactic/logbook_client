@@ -34,13 +34,9 @@ import 'package:is_shapes/is_shapes.dart' show EntryId, TrajectoryId;
 export 'package:is_logbook_format/is_logbook_format.dart' show Kind, ObjectId;
 export 'package:is_shapes/is_shapes.dart' show EntryId, TrajectoryId;
 
-/// The logbook's id for an entry, as the [EntryId] other packages name that
-/// entry by.
-extension ObjectIdAsEntryId on ObjectId {
-  /// The same sha256 as this id. Both are sha256 names, so [hex] always
-  /// parses.
-  EntryId get entryId => EntryId.parse(hex)!;
-}
+// Private, so an EntryId is reached only from an id the logbook gave back,
+// never from bytes a caller hashed. Both are sha256 names, so hex parses.
+EntryId _entryIdOf(ObjectId id) => EntryId.parse(id.hex)!;
 
 /// What the writer said became of one entry.
 sealed class WriteResult {
@@ -76,6 +72,9 @@ final class Written extends WriteResult {
   const Written(this.entry);
 
   final ObjectId entry;
+
+  /// [entry] as the [EntryId] other packages name it by.
+  EntryId get entryId => _entryIdOf(entry);
 }
 
 /// Nothing was added, because exactly these bytes, kind, previous and body,
@@ -85,6 +84,9 @@ final class AlreadyRecorded extends WriteResult {
   const AlreadyRecorded(this.entry);
 
   final ObjectId entry;
+
+  /// [entry] as the [EntryId] other packages name it by.
+  EntryId get entryId => _entryIdOf(entry);
 }
 
 /// Refused, and nothing was added, because the entry named as previous is
@@ -93,6 +95,9 @@ final class NotTip extends WriteResult {
   const NotTip(this.tip);
 
   final ObjectId tip;
+
+  /// [tip] as the [EntryId] other packages name it by.
+  EntryId get tipEntryId => _entryIdOf(tip);
 }
 
 /// Refused, and nothing was added: [why] is the service's reason, such as a
@@ -209,6 +214,15 @@ final class Entry extends Subscribed {
 
   final Uint8List recorded;
 
+  /// [id] as the [EntryId] other packages name it by.
+  EntryId get entryId => _entryIdOf(id);
+
+  /// [previous] as the [EntryId] other packages name it by.
+  EntryId? get previousEntryId => switch (previous) {
+    final previous? => _entryIdOf(previous),
+    null => null,
+  };
+
   /// The bytes after the `<kind>\n<previous>\n` header.
   Uint8List get body {
     final first = recorded.indexOf(0x0a);
@@ -227,6 +241,12 @@ final class CaughtUp extends Subscribed {
   const CaughtUp(this.head);
 
   final ObjectId? head;
+
+  /// [head] as the [EntryId] other packages name it by.
+  EntryId? get headEntryId => switch (head) {
+    final head? => _entryIdOf(head),
+    null => null,
+  };
 }
 
 /// What `get` found.
@@ -250,6 +270,9 @@ final class GotEntryWithoutHeader extends Got {
 
   final ObjectId id;
   final Uint8List recorded;
+
+  /// [id] as the [EntryId] other packages name it by.
+  EntryId get entryId => _entryIdOf(id);
 }
 
 /// The logbook holds no entry by that id.

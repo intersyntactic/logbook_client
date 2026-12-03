@@ -10,13 +10,15 @@ where only the logbook computes an entry's id. Breaking:
 
 Added:
 
-- `ObjectId.entryId`, which returns the logbook's id for an entry as the
-  `EntryId` other packages name that entry by. It works on every id this
-  client hands back (`Entry.id`, `Written.entry`, `CaughtUp.head` and the
-  rest), so readers write `entry.id.entryId` instead of
-  `EntryId.parse(entry.id.hex)!`. `EntryId` is re-exported, so
-  `TrajectoryId.startedBy(root.entryId)`, which replaces `TrajectoryId.of`,
-  needs only this import.
+- An `EntryId` getter on every value the logbook hands back:
+  `Entry.entryId`, `Entry.previousEntryId`, `Written.entryId`,
+  `AlreadyRecorded.entryId`, `NotTip.tipEntryId`, `CaughtUp.headEntryId`
+  and `GotEntryWithoutHeader.entryId`. Readers write `entry.entryId` instead
+  of `EntryId.parse(entry.id.hex)!`. The getters are on these values, not on
+  `ObjectId`, so you can only get an `EntryId` from an id the logbook gave
+  back, never from bytes you hashed yourself. `EntryId` is re-exported, so
+  `TrajectoryId.startedBy(root.entryId)`, which replaces
+  `TrajectoryId.of`, needs only this import.
 
 ## 0.4.0
 

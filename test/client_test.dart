@@ -450,15 +450,73 @@ void main() {
   });
 
   group('entryId', () {
-    test('names the same sha256 as the logbook id it came from', () async {
-      final id = await write('turn', 'a');
-      expect(id.entryId.hex, id.hex);
-      expect(id.entryId, isA<EntryId>());
+    test('on what the writer gives back, the same sha256 as its id', () async {
+      final written = await writer.write(kind('turn'), bytesOf('a'));
+      final again = await writer.write(kind('turn'), bytesOf('a'));
+      final stale = await writer.write(kind('turn'), bytesOf('b'));
+      final tip = await writer.write(
+        kind('turn'),
+        bytesOf('c'),
+        previous: ObjectId.of(bytesOf('turn\n-\na')),
+      );
+      final notTip = await writer.write(
+        kind('turn'),
+        bytesOf('d'),
+        previous: ObjectId.of(bytesOf('turn\n-\na')),
+      );
+      switch ((written, again, stale, tip, notTip)) {
+        case (
+          Written(:final entry, :final entryId),
+          AlreadyRecorded(entry: final dup, entryId: final dupId),
+          Written(),
+          Written(entry: final c),
+          NotTip(tip: final t, :final tipEntryId),
+        ):
+          expect(entryId.hex, entry.hex);
+          expect(dupId.hex, dup.hex);
+          expect(t, c);
+          expect(tipEntryId.hex, c.hex);
+        case final other:
+          fail('unexpected answers: $other');
+      }
     });
 
-    test('starts a trajectory id from the logbook id of its root', () async {
-      final root = await write('turn', 'a');
-      expect(TrajectoryId.startedBy(root.entryId).hex, root.hex);
+    test('on what the reader gives back, the same sha256 as its id', () async {
+      final a = await write('turn', 'a');
+      final b = await write('turn', 'b', a);
+      final items = await reader
+          .subscribe(kinds: {kind('turn')})
+          .take(3)
+          .toList();
+      switch (items) {
+        case [
+          Entry(entryId: final aId, previousEntryId: null),
+          Entry(entryId: final bId, previousEntryId: final bPrevious?),
+          CaughtUp(headEntryId: final head?),
+        ]:
+          expect(aId.hex, a.hex);
+          expect(bId.hex, b.hex);
+          expect(bPrevious.hex, a.hex);
+          expect(head.hex, b.hex);
+        case final other:
+          fail('unexpected items: $other');
+      }
+      switch (await reader.get(b)) {
+        case GotEntry(:final entry):
+          expect(entry.entryId.hex, b.hex);
+        case final other:
+          fail('unexpected get: $other');
+      }
+    });
+
+    test('starts a trajectory id from the entry that started it', () async {
+      final written = await writer.write(kind('turn'), bytesOf('a'));
+      switch (written) {
+        case Written(:final entry, :final entryId):
+          expect(TrajectoryId.startedBy(entryId).hex, entry.hex);
+        case final other:
+          fail('unexpected answer: $other');
+      }
     });
   });
 }
