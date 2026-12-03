@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:is_logbook/is_logbook.dart';
 import 'package:is_logbook/service.dart';
 import 'package:is_logbook_client/is_logbook_client.dart';
+import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
 import 'package:test/test.dart';
 
 Uint8List bytesOf(String s) => utf8.encode(s);
