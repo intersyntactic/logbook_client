@@ -57,20 +57,36 @@ sealed class WriteResult {
       return Unanswered('not one line: $text');
     }
     final line = lines.first;
-    return switch (line.split(' ')) {
-      ['ok', final hex] when hex == sent.hex => Written(sent),
-      ['refused', 'duplicate', final hex] when hex == sent.hex =>
-        AlreadyRecorded(sent),
-      ['ok', _] || ['refused', 'duplicate', _] => Unanswered(
-        'an answer for another entry than ${sent.hex}: $line',
-      ),
-      ['refused', 'not-tip', final hex] when ObjectId.parse(hex) != null =>
-        NotTip(ObjectId.parse(hex)!),
-      ['refused', _, ...] => WriteRefused(line.substring('refused '.length)),
-      ['failed', _, ...] => WriteFailed(line.substring('failed '.length)),
-      _ => Unanswered('not an answer the writer gives: $line'),
+    return switch (WriteAnswer.parse(line)) {
+      EntryAdded(:final entry) || RefusedDuplicate(:final entry)
+          when entry != sent =>
+        Unanswered('an answer for another entry than ${sent.hex}: $line'),
+      EntryAdded() => Written(sent),
+      final WriteRefusal refusal => WriteResult.refused(refusal),
+      WriteFailure(:final why) => WriteFailed(why),
+      null => Unanswered('not an answer the writer gives: $line'),
     };
   }
+
+  /// What the writer's [refusal] means: [AlreadyRecorded] for `duplicate`,
+  /// [NotTip] for `not-tip`, else [WriteRefused]. It takes the duplicate's
+  /// entry as given; [read] first checks it is the entry sent.
+  factory WriteResult.refused(WriteRefusal refusal) => switch (refusal) {
+    RefusedDuplicate(:final entry) => AlreadyRecorded(entry),
+    RefusedNotTip(:final tip) => NotTip(tip),
+    RefusedWithoutDetail() ||
+    RefusedKindForUnreadUser() ||
+    RefusedKindForUser() ||
+    RefusedUnknown() ||
+    RefusedHole() ||
+    RefusedMissionEnded() ||
+    RefusedTrajectoryClosed() ||
+    RefusedUsersAssignedAgain() ||
+    RefusedDecidedAgain() ||
+    RefusedNoUser() ||
+    RefusedNotOneUser() ||
+    RefusedInUse() => WriteRefused._(refusal),
+  };
 }
 
 /// Recorded as [entry].
@@ -106,12 +122,18 @@ final class NotTip extends WriteResult {
   EntryId get tipEntryId => _entryIdOf(tip);
 }
 
-/// Refused, and nothing was added: [why] is the service's reason, such as a
-/// kind the sender table doesn't give this user.
+/// Refused, and nothing was added, for the reason [refusal], such as a kind
+/// the sender table doesn't give this user, or a take that came too late.
+/// Never a `duplicate` or `not-tip`, which are [AlreadyRecorded] and
+/// [NotTip]; made by [WriteResult.refused].
 final class WriteRefused extends WriteResult {
-  const WriteRefused(this.why);
+  const WriteRefused._(this.refusal);
 
-  final String why;
+  final WriteRefusal refusal;
+
+  /// [refusal] as the service wrote it after `refused `, for messages. Match
+  /// on [refusal] to act on the reason.
+  String get why => refusal.why;
 }
 
 /// The add failed partway, and the entry may be in anyway. Sending the same
