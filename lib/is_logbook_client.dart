@@ -130,6 +130,10 @@ final class WriteRefused extends WriteResult {
   const WriteRefused._(this.refusal);
 
   final WriteRefusal refusal;
+
+  /// [refusal] as the service wrote it after `refused `, for messages. Match
+  /// on [refusal] to act on the reason.
+  String get why => refusal.why;
 }
 
 /// The add failed partway, and the entry may be in anyway. Sending the same

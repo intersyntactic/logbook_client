@@ -9,10 +9,11 @@ change.
 
 Breaking:
 
-- **`WriteRefused.refusal` is a `WriteRefusal`**, the format's sealed type
-  with one case per reason, in place of `WriteRefused.why`, a string. The
-  take refusals (`expired`, `not-yet`, `not-the-slot`, `wrong-release`,
-  `decided-again <proposal>`) are among its cases.
+- **New `WriteRefused.refusal`, a `WriteRefusal`**: the format's sealed
+  type with one case per reason. The take refusals (`expired`, `not-yet`,
+  `not-the-slot`, `wrong-release`, `decided-again <proposal>`) are among
+  its cases. `WriteRefused.why` stays, as the reason's text for messages;
+  match on `refusal` to act on it.
 - **`WriteRefused` has no public constructor.** Build a refusal with
   `WriteResult.refused(refusal)`, which gives `AlreadyRecorded` for a
   `duplicate`, `NotTip` for a `not-tip` and `WriteRefused` for the rest, so

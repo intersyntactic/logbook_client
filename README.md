@@ -58,7 +58,8 @@ An entry is its bytes, `<kind>\n<previous>\n<body>`, and its id is their
 
 The answer line is read with is_logbook_format's `WriteAnswer`, so a
 refusal is one of its sealed `WriteRefusal` cases, never a string to pick
-apart. Match on it with the format's types:
+apart. `WriteRefused.why` is its text, for messages. To act on the reason,
+match on it with the format's types:
 
     case WriteRefused(
       refusal: RefusedWithoutDetail(reason: RefusalWithoutDetail.expired),
