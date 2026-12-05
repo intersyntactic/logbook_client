@@ -51,10 +51,24 @@ An entry is its bytes, `<kind>\n<previous>\n<body>`, and its id is their
       case Written(:final entry):         // recorded as entry
       case AlreadyRecorded(:final entry): // these bytes were already entry
       case NotTip(:final tip):            // nothing added; send again after tip
-      case WriteRefused(:final why):      // nothing added
+      case WriteRefused(:final refusal):  // nothing added; refusal says why
       case WriteFailed(:final why):       // may be in: send the same again
       case Unanswered(:final why):        // may be in: send the same again
     }
+
+The answer line is read with is_logbook_format's `WriteAnswer`, so a
+refusal is one of its sealed `WriteRefusal` cases, never a string to pick
+apart. Match on it with the format's types:
+
+    case WriteRefused(
+      refusal: RefusedWithoutDetail(reason: RefusalWithoutDetail.expired),
+    ):
+
+A refusal the format doesn't know, like any line the service never writes,
+is `Unanswered`. A `duplicate` or `not-tip` refusal is never a
+`WriteRefused`: it is `AlreadyRecorded` or `NotTip`. A fake writer builds
+its answers with `WriteResult.refused(refusal)`, which sorts them the same
+way.
 
 One connection per entry. The service knows the sender by the user at the
 other end of the socket, and its sender table says which kinds that user may

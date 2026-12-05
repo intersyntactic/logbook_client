@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.0
+
+The write socket's answer line is now read with
+[is_logbook_format 0.2.2](https://pub.dev/packages/is_logbook_format/versions/0.2.2)'s
+`WriteAnswer` instead of being split by hand. The bytes on the wire don't
+change.
+
+Breaking:
+
+- **`WriteRefused.refusal` is a `WriteRefusal`**, the format's sealed type
+  with one case per reason, in place of `WriteRefused.why`, a string. The
+  take refusals (`expired`, `not-yet`, `not-the-slot`, `wrong-release`,
+  `decided-again <proposal>`) are among its cases.
+- **`WriteRefused` has no public constructor.** Build a refusal with
+  `WriteResult.refused(refusal)`, which gives `AlreadyRecorded` for a
+  `duplicate`, `NotTip` for a `not-tip` and `WriteRefused` for the rest, so
+  a `WriteRefused` never holds either of those two.
+- A `refused` line whose reason the format doesn't know, or whose details
+  don't parse, is `Unanswered`, where it was `WriteRefused` with that text.
+  A `not-tip` with a malformed id used to be `WriteRefused`; it is now
+  `Unanswered` too.
+
 ## 0.8.0
 
 For [is_logbook 0.7.2](https://pub.dev/packages/is_logbook/versions/0.7.2),

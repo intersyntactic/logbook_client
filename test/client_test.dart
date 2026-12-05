@@ -8,7 +8,14 @@ import 'package:is_logbook/is_logbook.dart';
 import 'package:is_logbook/service.dart';
 import 'package:is_logbook_client/is_logbook_client.dart';
 import 'package:is_logbook_format/is_logbook_format.dart'
-    show EntryHash, Kind, LogbookEntry;
+    show
+        EntryHash,
+        Kind,
+        LogbookEntry,
+        RefusalWithoutDetail,
+        RefusedDecidedAgain,
+        RefusedKindForUser,
+        RefusedWithoutDetail;
 import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
 import 'package:test/test.dart';
 
@@ -106,7 +113,10 @@ void main() {
 
     test('says refused for a kind the sender may not write', () async {
       final answer = await writer.write(kind('decided'), bytesOf('x'));
-      expect((answer as WriteRefused).why, startsWith('kind decided'));
+      expect(
+        (answer as WriteRefused).refusal,
+        isA<RefusedKindForUser>().having((r) => '${r.kind}', 'kind', 'decided'),
+      );
     });
 
     test('says unanswered when nothing listens', () async {
@@ -134,8 +144,27 @@ void main() {
       expect(read('refused duplicate $hash\n'), isA<AlreadyRecorded>());
       expect(read('failed disk full\n'), isA<WriteFailed>());
       expect(read('refused not-tip $other\n'), isA<NotTip>());
-      expect(read('refused not-tip xyz\n'), isA<WriteRefused>());
+      expect(
+        read('refused expired\n'),
+        isA<WriteRefused>().having(
+          (r) => r.refusal,
+          'refusal',
+          const RefusedWithoutDetail(RefusalWithoutDetail.expired),
+        ),
+      );
+      // decided-again names the proposal, not the entry sent: no id check.
+      expect(
+        read('refused decided-again $other\n'),
+        isA<WriteRefused>().having(
+          (r) => r.refusal,
+          'refusal',
+          RefusedDecidedAgain(ObjectId.parse(other)!),
+        ),
+      );
       for (final bad in [
+        'refused not-tip xyz\n',
+        'refused decided-again xyz\n',
+        'refused no-such-reason\n',
         'ok $hash',
         'ok xyz\n',
         'ok $other\n',
