@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0
+
+For [is_logbook 0.7.2](https://pub.dev/packages/is_logbook/versions/0.7.2),
+whose `tip` can answer `nochain <entry>`. Move readers to this client before
+the service moves to 0.7.2: an older client reads that answer as
+`ReadBroken`.
+
+Breaking:
+
+- **`LogbookReader.tip` returns `Future<ObjectId?>`**: null for an entry
+  the reader may see that is in no chain (no header, or a kind that could
+  not join the chain its header names). An older service refuses such an
+  entry as unknown, so against it `tip` still throws `ReadRefused`. An
+  entry the logbook doesn't hold, or the reader may not see, is
+  `ReadRefused` from every service.
+- A `nochain` answer naming an entry other than the one asked about is
+  `ReadBroken`.
+
 ## 0.7.1
 
 No change to what the client does.

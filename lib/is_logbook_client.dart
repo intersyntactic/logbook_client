@@ -21,7 +21,8 @@
 ///   The head is the last entry the reader may see. A reader of every kind
 ///   also sees the service's record of each subscription, and its head is
 ///   its own subscription's record.
-/// - `tip <id>`: the tip of that entry's chain.
+/// - `tip <id>`: the tip of that entry's chain, or `nochain <id>` for an
+///   entry in no chain.
 /// - `get <id>`: that entry, with the logbook's 96 bytes for it when the
 ///   reader may read every kind.
 ///
@@ -464,14 +465,17 @@ final class LogbookReader {
   }
 
   /// The tip of [entry]'s chain: [entry] itself until an entry names it as
-  /// previous. Throws [ReadRefused] for an entry in no chain.
-  Future<ObjectId> tip(ObjectId entry) =>
+  /// previous. Null when [entry] is in no chain: it has no header, or its
+  /// kind could not join the chain its header names. Throws [ReadRefused]
+  /// for an entry the logbook does not hold or the reader may not see.
+  Future<ObjectId?> tip(ObjectId entry) =>
       _ask('tip ${entry.hex}', (line, _) async {
         return switch (line.split(' ')) {
           ['tip', final hex] when ObjectId.parse(hex) != null => ObjectId.parse(
             hex,
           )!,
-          _ => throw ReadBroken('not a tip answer: $line'),
+          ['nochain', final hex] when hex == entry.hex => null,
+          _ => throw ReadBroken('not a tip answer for ${entry.hex}: $line'),
         };
       });
 

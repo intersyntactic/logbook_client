@@ -36,6 +36,11 @@ missing an entry keeps its own check until the service is 0.7.0.
 `test/previous_service_test.dart` runs the 0.6 service that
 `test/previous_service` pins and reads every answer it gives.
 
+From is_logbook 0.7.2, `tip` answers `nochain <entry>` for an entry the
+reader may see that is in no chain, where 0.7.0 refused it as unknown. A
+client older than 0.8.0 reads that answer as `ReadBroken`, so move readers
+to this one before the service moves to 0.7.2.
+
 An entry is its bytes, `<kind>\n<previous>\n<body>`, and its id is their
 `ObjectId` (their sha256). The same bytes are always the same entry.
 
@@ -78,7 +83,10 @@ To record two, put something in the body that tells them apart.
   (`where`, `map`, `expand`, `asyncMap`, `transform`), not an `async*`
   generator: cancelling an `async*` wrapper waits for its next `yield`,
   which never comes while the logbook is quiet.
-- `tip(entry)` answers the tip of that entry's chain.
+- `tip(entry)` answers the tip of that entry's chain, or null for an entry
+  in no chain (no header, or a kind that could not join the chain its header
+  names). It throws `ReadRefused` for an entry the logbook doesn't hold or
+  the reader may not see.
 - `get(entry)` answers `GotEntry`, `GotNone`, `GotUnreadable`
   (`Unreadable.missing` or `Unreadable.corrupt`) or `GotFailed`, or
   `GotEntryWithoutHeader` for bytes something other than the service wrote

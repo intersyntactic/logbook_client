@@ -347,6 +347,36 @@ void main() {
         throwsA(isA<ReadRefused>()),
       );
     });
+
+    test('answers null for an entry that could not join its chain', () async {
+      final a = await write('turn', 'a');
+      final b = await write('turn', 'b', a);
+      // Written past the service after b, so when the service reads it back
+      // its previous, a, is no longer a tip.
+      final fork = bytesOf('turn\n${a.hex}\nfork');
+      service.logbook.add(fork);
+      await service.close();
+      service = await LogbookService.start(
+        Logbook.open(Directory('${dir.path}/j'))!,
+        SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me *\n')),
+        File('${dir.path}/w.sock'),
+        readSocket: File('${dir.path}/r.sock'),
+      );
+      expect(await reader.tip(ObjectId.of(fork)), isNull);
+      expect(await reader.tip(a), b);
+    });
+
+    test('is broken when nochain names another entry', () async {
+      final server = await fake(
+        '${dir.path}/bare.sock',
+        'nochain ${ObjectId.of(bytesOf('other')).hex}\n',
+      );
+      await expectLater(
+        LogbookReader('${dir.path}/bare.sock').tip(ObjectId.of(bytesOf('x'))),
+        throwsA(isA<ReadBroken>()),
+      );
+      await server.close();
+    });
   });
 
   group('get', () {
