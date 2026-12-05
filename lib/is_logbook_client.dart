@@ -338,7 +338,8 @@ final class ReadRefused extends ReadFailure {
 }
 
 /// A subscription ended because the logbook's bytes for [entry], which the
-/// subscription is owed, are [unreadable]. The service never skips one.
+/// subscription is owed, are [unreadable]. An is_logbook 0.7.0 or later
+/// service never skips one; an earlier one passes over it silently.
 final class ReadUnreadableEntry extends ReadFailure {
   ReadUnreadableEntry(this.entry, this.unreadable)
     : super('${entry.hex} ${unreadable.name}');
