@@ -15,9 +15,9 @@ is_logbook_format, `ObjectId` from
 [is_content_id](https://pub.dev/packages/is_content_id), and `EntryId` and
 `TrajectoryId` from [is_shapes](https://pub.dev/packages/is_shapes).
 
-This version reads is_logbook 0.5.0 and later, whose read socket says which
-trajectory owns each entry's chain. It can't read an older service, and an
-older client can't read a 0.5.0 one.
+This version reads is_logbook 0.6.2 and later: its tests run 0.6.2 and the
+version its dev dependency names. It can't read a service older than 0.5.0,
+whose read socket doesn't say which trajectory owns each entry's chain.
 
 From is_logbook 0.7.0 the read socket checks who is reading, and sends a
 reader only the kinds its `reads: <user> <kinds>` line gives it. A client

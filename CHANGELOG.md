@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.10.0
+
+Moves to [is_logbook_format 0.3.0](https://pub.dev/packages/is_logbook_format/versions/0.3.0),
+so a program can use this client beside a package on format `^0.3.0`
+(is_airlock_api 0.31.0, for one). The code and the bytes on the wire don't
+change.
+
+- Breaking only through the range: a program that pins is_logbook_format
+  `^0.2.x` must move to `^0.3.0` with it.
+- 0.3.0's new refusal reasons, `pool-body` and `not-pool-member`, are
+  `WriteRefused` like every other reason without detail. Switch on
+  `refusal` to tell them apart.
+- The README now claims the services the tests run, is_logbook 0.6.2 and
+  later, where it claimed 0.5.0.
+
 ## 0.9.0
 
 The write socket's answer line is now read with

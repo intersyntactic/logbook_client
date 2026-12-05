@@ -23,6 +23,11 @@ Uint8List bytesOf(String s) => utf8.encode(s);
 
 Kind kind(String name) => Kind.parse(name)!;
 
+/// The logbook in folder [path], made first if it isn't there, since
+/// `Logbook.open` opens only a folder that already exists.
+Logbook logbookAt(String path) =>
+    Logbook.open(Directory(path)..createSync(recursive: true))!;
+
 /// A server at [path] that answers every connection with [answer], or never
 /// answers when it is null.
 Future<ServerSocket> fake(String path, String? answer) async {
@@ -51,7 +56,7 @@ void main() {
     // Unix socket paths are short (about 104 bytes on macOS).
     dir = Directory('/tmp').createTempSync('jc');
     service = await LogbookService.start(
-      Logbook.open(Directory('${dir.path}/j'))!,
+      logbookAt('${dir.path}/j'),
       SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me *\n')),
       File('${dir.path}/w.sock'),
       readSocket: File('${dir.path}/r.sock'),
@@ -323,7 +328,7 @@ void main() {
     setUp(() async {
       await service.close();
       service = await LogbookService.start(
-        Logbook.open(Directory('${dir.path}/some'))!,
+        logbookAt('${dir.path}/some'),
         SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me turn\n')),
         File('${dir.path}/w.sock'),
         readSocket: File('${dir.path}/r.sock'),
@@ -386,7 +391,7 @@ void main() {
       service.logbook.add(fork);
       await service.close();
       service = await LogbookService.start(
-        Logbook.open(Directory('${dir.path}/j'))!,
+        logbookAt('${dir.path}/j'),
         SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me *\n')),
         File('${dir.path}/w.sock'),
         readSocket: File('${dir.path}/r.sock'),
@@ -528,7 +533,7 @@ void main() {
       // suit of uid 9001, and reply-chunk attaches to a trajectory's chain.
       await service.close();
       service = await LogbookService.start(
-        Logbook.open(Directory('${dir.path}/t'))!,
+        logbookAt('${dir.path}/t'),
         SenderTable.parse(
           bytesOf(
             '$me users-assigned-to-trajectory turn reply-chunk\n'
