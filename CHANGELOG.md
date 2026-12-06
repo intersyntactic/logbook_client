@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.1
+
+- The tests run against [is_logbook 0.9.0](https://pub.dev/packages/is_logbook/versions/0.9.0)
+  (dev dependency `^0.9.0`), the decision chain. Nothing a program using
+  this client resolves changes, and neither does the code: the read
+  socket's code is unchanged in 0.9.0, and its new write refusals
+  (`decided-again`, `hole`, `decision-body`, `decision-not-root`,
+  `outcome-not-root`) were already read through is_logbook_format.
+
 ## 0.10.0
 
 Moves to [is_logbook_format 0.3.0](https://pub.dev/packages/is_logbook_format/versions/0.3.0),
