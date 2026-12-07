@@ -47,6 +47,10 @@ Future<ServerSocket> fake(String path, String? answer) async {
 
 void main() {
   final me = Process.runSync('id', ['-un']).stdout.toString().trim();
+  // This user sends turn and witnessed, and a turn may start a chain or
+  // follow a turn.
+  String table(String reads) =>
+      '$me turn witnessed\nextends: turn - turn\n$reads\n';
   late Directory dir;
   late LogbookService service;
   late LogbookWriter writer;
@@ -57,7 +61,7 @@ void main() {
     dir = Directory('/tmp').createTempSync('jc');
     service = await LogbookService.start(
       logbookAt('${dir.path}/j'),
-      SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me *\n')),
+      SenderTable.parse(bytesOf(table('reads: $me *'))),
       File('${dir.path}/w.sock'),
       readSocket: File('${dir.path}/r.sock'),
     );
@@ -329,7 +333,7 @@ void main() {
       await service.close();
       service = await LogbookService.start(
         logbookAt('${dir.path}/some'),
-        SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me turn\n')),
+        SenderTable.parse(bytesOf(table('reads: $me turn'))),
         File('${dir.path}/w.sock'),
         readSocket: File('${dir.path}/r.sock'),
       );
@@ -392,7 +396,7 @@ void main() {
       await service.close();
       service = await LogbookService.start(
         logbookAt('${dir.path}/j'),
-        SenderTable.parse(bytesOf('$me turn witnessed\nreads: $me *\n')),
+        SenderTable.parse(bytesOf(table('reads: $me *'))),
         File('${dir.path}/w.sock'),
         readSocket: File('${dir.path}/r.sock'),
       );
