@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+Moves to [is_logbook_format 0.5.0](https://pub.dev/packages/is_logbook_format/versions/0.5.0),
+the driver vocabulary, and runs its tests against
+[is_logbook 0.10.0](https://pub.dev/packages/is_logbook/versions/0.10.0)
+(dev dependency `^0.10.0`). The client's code doesn't change.
+
+- Breaking through the range: a program on is_logbook_format `^0.3.0` or
+  `^0.4.0` must move to `^0.5.0` with it.
+- is_logbook 0.10.0's new refusals (`kind-may-not-follow`,
+  `kind-may-not-be-root`, `once-kind-again`) are now `WriteRefused` with a
+  `RefusedWithoutDetail` reason. A client on format 0.3.0 reads them as
+  `Unanswered`, which means "send the same again", so move before writing
+  to a 0.10.0 service.
+
 ## 0.10.1
 
 - The tests run against [is_logbook 0.9.0](https://pub.dev/packages/is_logbook/versions/0.9.0)
