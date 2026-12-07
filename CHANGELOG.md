@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+Moves to [is_shapes 0.8.0](https://pub.dev/packages/is_shapes/versions/0.8.0),
+on checked_json `^0.6.0`. The client's code doesn't change.
+
+- Breaking only through the range: a program on is_shapes `^0.7.0` must move
+  to `^0.8.0` with it.
+
 ## 0.11.0
 
 Moves to [is_logbook_format 0.5.0](https://pub.dev/packages/is_logbook_format/versions/0.5.0),
