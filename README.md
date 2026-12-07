@@ -15,31 +15,16 @@ is_logbook_format, `ObjectId` from
 [is_content_id](https://pub.dev/packages/is_content_id), and `EntryId` and
 `TrajectoryId` from [is_shapes](https://pub.dev/packages/is_shapes).
 
-This version reads is_logbook 0.6.2 and later: its tests run 0.6.2 and the
-version its dev dependency names. It can't read a service older than 0.5.0,
-whose read socket doesn't say which trajectory owns each entry's chain.
+Its tests run is_logbook 0.10.0, the version `test/logbook_service` pins,
+as a program of its own: the client and the service share no code in them,
+only the bytes on the sockets.
 
-From is_logbook 0.7.0 the read socket checks who is reading, and sends a
-reader only the kinds its `reads: <user> <kinds>` line gives it. A client
-older than 0.7.0 misreads two of its answers, so move readers to this one
-before the service moves to 0.7.0. To a reader of some kinds, an entry it
-may not see is one the logbook doesn't hold, `caught-up` names the last
-entry it may see, and asking for a kind it wasn't given is refused. A reader
-of every kind (`*`) also sees the service's record of each subscription
-(`read-accepted`), and its `caught-up` names its own.
-
-Until the service moves, this client reads a 0.6 service as an older client
-did, with one difference a reader may notice: a 0.6 service passes silently
-over an entry whose bytes are missing or corrupt, where 0.7.0 ends the
-subscription with `ReadUnreadableEntry`. So a reader that relies on never
-missing an entry keeps its own check until the service is 0.7.0.
-`test/previous_service_test.dart` runs the 0.6 service that
-`test/previous_service` pins and reads every answer it gives.
-
-From is_logbook 0.7.2, `tip` answers `nochain <entry>` for an entry the
-reader may see that is in no chain, where 0.7.0 refused it as unknown. A
-client older than 0.8.0 reads that answer as `ReadBroken`, so move readers
-to this one before the service moves to 0.7.2.
+The read socket sends a reader only the kinds its `reads: <user> <kinds>`
+line in the service's sender table gives it. To a reader of some kinds, an
+entry it may not see is one the logbook doesn't hold, `caught-up` names the
+last entry it may see, and asking for a kind it wasn't given is refused. A
+reader of every kind (`*`) also sees the service's record of each
+subscription (`read-accepted`), and its `caught-up` names its own.
 
 An entry is its bytes, `<kind>\n<previous>\n<body>`, and its id is their
 `ObjectId` (their sha256). The same bytes are always the same entry.
