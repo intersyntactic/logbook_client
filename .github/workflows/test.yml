@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
       - run: dart pub get
+      # The service the tests run, so its helper program is analyzed too.
+      - run: dart pub get --directory test/logbook_service
       - run: dart analyze --fatal-infos
       - run: dart test
       - run: dart pub publish --dry-run

@@ -4,8 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:is_content_id/is_content_id.dart' show FileSetId, ObjectId;
-import 'package:is_logbook/is_logbook.dart';
-import 'package:is_logbook/service.dart';
 import 'package:is_logbook_client/is_logbook_client.dart';
 import 'package:is_logbook_format/is_logbook_format.dart'
     show
@@ -19,14 +17,11 @@ import 'package:is_logbook_format/is_logbook_format.dart'
 import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
 import 'package:test/test.dart';
 
+import 'logbook_service.dart';
+
 Uint8List bytesOf(String s) => utf8.encode(s);
 
 Kind kind(String name) => Kind.parse(name)!;
-
-/// The logbook in folder [path], made first if it isn't there, since
-/// `Logbook.open` opens only a folder that already exists.
-Logbook logbookAt(String path) =>
-    Logbook.open(Directory(path)..createSync(recursive: true))!;
 
 /// A server at [path] that answers every connection with [answer], or never
 /// answers when it is null.
@@ -52,24 +47,30 @@ void main() {
   String table(String reads) =>
       '$me turn witnessed\nextends: turn - turn\n$reads\n';
   late Directory dir;
-  late LogbookService service;
+  late LogbookServiceProcess service;
   late LogbookWriter writer;
   late LogbookReader reader;
 
+  /// Starts the service on the logbook in [name] under [senders], at the
+  /// sockets [writer] and [reader] use.
+  Future<LogbookServiceProcess> serve(String name, String senders) =>
+      LogbookServiceProcess.start(
+        folder: '${dir.path}/$name',
+        senders: senders,
+        writeSocket: '${dir.path}/w.sock',
+        readSocket: '${dir.path}/r.sock',
+      );
+
+  setUpAll(getServicePackages);
   setUp(() async {
     // Unix socket paths are short (about 104 bytes on macOS).
     dir = Directory('/tmp').createTempSync('jc');
-    service = await LogbookService.start(
-      logbookAt('${dir.path}/j'),
-      SenderTable.parse(bytesOf(table('reads: $me *'))),
-      File('${dir.path}/w.sock'),
-      readSocket: File('${dir.path}/r.sock'),
-    );
+    service = await serve('j', table('reads: $me *'));
     writer = LogbookWriter('${dir.path}/w.sock');
     reader = LogbookReader('${dir.path}/r.sock');
   });
   tearDown(() async {
-    await service.close();
+    await service.stop();
     dir.deleteSync(recursive: true);
   });
 
@@ -330,13 +331,8 @@ void main() {
 
   group('a reader of some kinds', () {
     setUp(() async {
-      await service.close();
-      service = await LogbookService.start(
-        logbookAt('${dir.path}/some'),
-        SenderTable.parse(bytesOf(table('reads: $me turn'))),
-        File('${dir.path}/w.sock'),
-        readSocket: File('${dir.path}/r.sock'),
-      );
+      await service.stop();
+      service = await serve('some', table('reads: $me turn'));
     });
 
     test(
@@ -392,14 +388,9 @@ void main() {
       // Written past the service after b, so when the service reads it back
       // its previous, a, is no longer a tip.
       final fork = bytesOf('turn\n${a.hex}\nfork');
-      service.logbook.add(fork);
-      await service.close();
-      service = await LogbookService.start(
-        logbookAt('${dir.path}/j'),
-        SenderTable.parse(bytesOf(table('reads: $me *'))),
-        File('${dir.path}/w.sock'),
-        readSocket: File('${dir.path}/r.sock'),
-      );
+      await service.stop();
+      await addPastService('${dir.path}/j', fork);
+      service = await serve('j', table('reads: $me *'));
       expect(await reader.tip(ObjectId.of(fork)), isNull);
       expect(await reader.tip(a), b);
     });
@@ -535,18 +526,12 @@ void main() {
     setUp(() async {
       // A table where this user may assign a trajectory to itself, with a
       // suit of uid 9001, and reply-chunk attaches to a trajectory's chain.
-      await service.close();
-      service = await LogbookService.start(
-        logbookAt('${dir.path}/t'),
-        SenderTable.parse(
-          bytesOf(
-            '$me users-assigned-to-trajectory turn reply-chunk\n'
+      await service.stop();
+      service = await serve(
+        't',
+        '$me users-assigned-to-trajectory turn reply-chunk\n'
             'attaching: reply-chunk\n'
             'reads: $me *\n',
-          ),
-        ),
-        File('${dir.path}/w.sock'),
-        readSocket: File('${dir.path}/r.sock'),
       );
     });
 
