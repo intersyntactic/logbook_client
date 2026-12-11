@@ -85,7 +85,8 @@ sealed class WriteResult {
     RefusedDecidedAgain() ||
     RefusedNoUser() ||
     RefusedNotOneUser() ||
-    RefusedInUse() => WriteRefused._(refusal),
+    RefusedInUse() ||
+    RefusedReadsNotOnTrajectory() => WriteRefused._(refusal),
   };
 }
 
