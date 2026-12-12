@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0
+
+Moves to [is_logbook_format 0.6.0](https://pub.dev/packages/is_logbook_format/versions/0.6.0),
+where an Allow lists the entries its driver may read.
+
+- Breaking through the range: a program on is_logbook_format `^0.5.0` must
+  move to `^0.6.0` with it.
+- The new refusal `reads-not-on-trajectory` is a `WriteRefused` with a
+  `RefusedReadsNotOnTrajectory` reason. A client on format 0.5.0 reads it as
+  `Unanswered`, which means "send the same again", so move before writing to
+  a service that gives it.
+
 ## 0.12.0
 
 Moves to [is_shapes 0.8.0](https://pub.dev/packages/is_shapes/versions/0.8.0),

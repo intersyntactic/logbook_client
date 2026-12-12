@@ -13,6 +13,7 @@ import 'package:is_logbook_format/is_logbook_format.dart'
         RefusalWithoutDetail,
         RefusedDecidedAgain,
         RefusedKindForUser,
+        RefusedReadsNotOnTrajectory,
         RefusedWithoutDetail;
 import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
 import 'package:test/test.dart';
@@ -171,9 +172,19 @@ void main() {
           RefusedDecidedAgain(ObjectId.parse(other)!),
         ),
       );
+      // reads-not-on-trajectory names the read entry, not the entry sent.
+      expect(
+        read('refused reads-not-on-trajectory $other\n'),
+        isA<WriteRefused>().having(
+          (r) => r.refusal,
+          'refusal',
+          RefusedReadsNotOnTrajectory(ObjectId.parse(other)!),
+        ),
+      );
       for (final bad in [
         'refused not-tip xyz\n',
         'refused decided-again xyz\n',
+        'refused reads-not-on-trajectory xyz\n',
         'refused no-such-reason\n',
         'ok $hash',
         'ok xyz\n',
